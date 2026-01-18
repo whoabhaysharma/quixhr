@@ -15,17 +15,29 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             ]
         },
         {
-            title: "Management",
+            title: "Workforce",
             items: [
                 { name: "People", href: "/a/people", icon: Users },
-                { name: "Attendance", href: "/a/attendance", icon: Clock, disabled: true, badge: "Soon" },
-                { name: "Leave Requests", href: "/a/leaves", icon: Calendar }
+                { name: "Attendance", href: "/a/attendance", icon: Clock, disabled: true, badge: "Soon" }
+            ]
+        },
+        {
+            title: "Leave & Holidays",
+            items: [
+                { name: "Allocations", href: "/a/leaves/allocations", icon: Calendar },
+                { name: "Calendars & Rules", href: "/a/calendars", icon: Calendar }
+            ]
+        },
+        {
+            title: "Requests",
+            items: [
+                { name: "Leave Requests", href: "/a/leaves", icon: FileText }
             ]
         },
         {
             title: "System",
             items: [
-                { name: "Audit Logs", href: "/a/audit", icon: FileText, disabled: true, badge: "Soon" }
+                { name: "Audit Logs", href: "/a/audit", icon: LayoutDashboard, disabled: true, badge: "Soon" }
             ]
         }
     ]

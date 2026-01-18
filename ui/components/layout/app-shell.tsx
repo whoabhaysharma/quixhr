@@ -1,6 +1,7 @@
 "use client"
 
 import { useAuth } from "@/context/auth-context"
+import * as React from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import Link from "next/link"
@@ -61,6 +62,23 @@ export function AppShell({
     const router = useRouter()
     const pathname = usePathname()
     const [isSidebarOpen, setSidebarOpen] = useState(false)
+
+    // Calculate active link based on longest matching path
+    const activeHref = React.useMemo(() => {
+        let longestMatch = ''
+
+        navGroups.forEach(group => {
+            group.items.forEach(item => {
+                if (pathname === item.href || pathname.startsWith(item.href + '/')) {
+                    if (item.href.length > longestMatch.length) {
+                        longestMatch = item.href
+                    }
+                }
+            })
+        })
+
+        return longestMatch
+    }, [pathname, navGroups])
 
     // Notification hooks
     const { data: notificationsData } = useNotifications(10, 0)
@@ -180,7 +198,7 @@ export function AppShell({
                             )}
                             <div className="space-y-1">
                                 {group.items.map((item) => {
-                                    const isActive = pathname.startsWith(item.href)
+                                    const isActive = item.href === activeHref
                                     const Icon = item.icon
                                     const isDisabled = item.disabled
 
