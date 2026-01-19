@@ -10,6 +10,9 @@ import { createCalendarSchema } from '../calendars/calendars.schema';
 import * as LeaveController from '../leaves/leaves.controller';
 import { createLeaveGradeSchema } from '../leaves/leaves.schema';
 
+import * as TermsController from '../terms/terms.controller';
+import { createTermsSchema, acceptTermsSchema } from '../terms/terms.schema';
+
 import { protect, resolveTenant, restrictTo, validate } from '@/shared/middleware';
 
 const router = Router();
@@ -134,6 +137,50 @@ router.get(
     restrictTo(Role.ORG_ADMIN, Role.HR_ADMIN, Role.MANAGER, Role.SUPER_ADMIN),
     validate(leaveRequestQuerySchema),
     LeaveController.getLeaveRequests
+);
+
+// --- Terms & Conditions ---
+
+// POST /api/v1/org/:organizationId/terms (Create)
+router.post(
+    '/:organizationId/terms',
+    resolveTenant,
+    restrictTo(Role.ORG_ADMIN, Role.HR_ADMIN, Role.SUPER_ADMIN),
+    validate(createTermsSchema),
+    TermsController.createTerms
+);
+
+// GET /api/v1/org/:organizationId/terms (History)
+router.get(
+    '/:organizationId/terms',
+    resolveTenant,
+    restrictTo(Role.ORG_ADMIN, Role.HR_ADMIN, Role.SUPER_ADMIN),
+    TermsController.getTermsHistory
+);
+
+// GET /api/v1/org/:organizationId/terms/latest
+router.get(
+    '/:organizationId/terms/latest',
+    resolveTenant,
+    restrictTo(Role.ORG_ADMIN, Role.HR_ADMIN, Role.MANAGER, Role.SUPER_ADMIN, Role.EMPLOYEE),
+    TermsController.getLatestTerms
+);
+
+// GET /api/v1/org/:organizationId/terms/status
+router.get(
+    '/:organizationId/terms/status',
+    resolveTenant,
+    restrictTo(Role.ORG_ADMIN, Role.HR_ADMIN, Role.MANAGER, Role.SUPER_ADMIN, Role.EMPLOYEE),
+    TermsController.getAcceptanceStatus
+);
+
+// POST /api/v1/org/:organizationId/terms/:termId/accept
+router.post(
+    '/:organizationId/terms/:termId/accept',
+    resolveTenant,
+    restrictTo(Role.ORG_ADMIN, Role.HR_ADMIN, Role.MANAGER, Role.SUPER_ADMIN, Role.EMPLOYEE),
+    validate(acceptTermsSchema),
+    TermsController.acceptTerms
 );
 
 
