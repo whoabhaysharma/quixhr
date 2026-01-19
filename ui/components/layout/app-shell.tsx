@@ -23,6 +23,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { formatRole } from "@/lib/utils/formatters"
 import { useNotifications, useUnreadCount, useMarkAsRead, useMarkAllAsRead } from "@/lib/hooks/useNotifications"
 import { formatDistanceToNow } from "date-fns"
+import { TermsGuard } from "@/components/layout/terms-guard"
 
 export interface NavItem {
     name: string
@@ -128,6 +129,7 @@ export function AppShell({
 
     return (
         <div className="h-screen w-full bg-[#F8FAFC] flex font-sans text-neutral-900 overflow-hidden">
+            <TermsGuard />
             {/* Mobile Overlay */}
             {isSidebarOpen && (
                 <div
