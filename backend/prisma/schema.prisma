@@ -87,6 +87,7 @@ model Organization {
   calendars        Calendar[]
   leaveGrades      LeaveGrade[]
   invitations      Invitation[]
+  announcements    Announcement[]
 
   createdAt        DateTime     @default(now())
 }
@@ -186,6 +187,7 @@ model Employee {
   managerId    String?
   manager      Employee?   @relation("ManagerSubordinates", fields: [managerId], references: [id])
   subordinates Employee[]  @relation("ManagerSubordinates")
+  announcements Announcement[]
 }
 
 // ==========================================
@@ -378,4 +380,22 @@ model Notification {
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
+}
+
+// ==========================================
+// 9. ANNOUNCEMENTS
+// ==========================================
+
+model Announcement {
+  id             String       @id @default(uuid())
+  organizationId String
+  title          String
+  content        String
+  authorId       String
+  isPinned       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  author         Employee     @relation(fields: [authorId], references: [id])
 }
