@@ -1,7 +1,7 @@
 "use client"
 
 import { AppShell, NavGroup } from "@/components/layout/app-shell"
-import { LayoutDashboard, Timer, Calendar, CalendarDays } from "lucide-react"
+import { LayoutDashboard, Timer, Calendar, CalendarDays, Megaphone } from "lucide-react"
 
 export default function EmployeeLayout({ children }: { children: React.ReactNode }) {
     const navGroups: NavGroup[] = [
@@ -21,6 +21,7 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
         {
             title: "Company",
             items: [
+                { name: "Announcements", href: "/e/announcements", icon: Megaphone },
                 { name: "Holidays", href: "/e/holidays", icon: CalendarDays, disabled: true, badge: "Coming Soon" }
             ]
         }
