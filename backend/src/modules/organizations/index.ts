@@ -1,5 +1,5 @@
-export * from './organization.controller';
-export * as OrganizationService from './organization.service';
-export * from './organization.schema';
-export * from './organization.types';
-export { default as organizationRoutes } from './organizations.routes';
+export { organizationRoutes } from './organizations.routes';
+export * as organizationsService from './organizations.service';
+export * as organizationsController from './organizations.controller';
+export * as invitationsService from './invitations.service';
+export * as invitationsController from './invitations.controller';

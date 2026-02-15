@@ -7,407 +7,97 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ==========================================
-// 1. GLOBAL ENUMS
-// ==========================================
-
 enum Role {
-  SUPER_ADMIN
-  ORG_ADMIN
-  HR_ADMIN
-  MANAGER
-  EMPLOYEE
+  SUPER_ADMIN  // Platform admin, can access any organization
+  ORG_ADMIN    // Organization administrator
+  EMPLOYEE     // Regular employee
 }
 
-enum RuleStrategy {
-  CYCLIC          // Every X weeks (1, 2, 3...)
-  POSITIONAL      // Specific occurrences (1st, 3rd, Last)
+enum WorkLocation {
+  OFFICE
+  HOME
+  LEAVE
 }
 
-enum WeeklyRuleType {
-  WORKING
-  OFF
-  HALF_DAY
-}
-
-enum AttendanceStatus {
-  PRESENT
-  ABSENT
-  HALF_DAY
-  ON_LEAVE
-  HOLIDAY
-}
-
-enum LeaveStatus {
+enum InviteStatus {
   PENDING
-  APPROVED
-  REJECTED
-  CANCELLED
-}
-
-enum LedgerEvent {
-  ACCRUAL
-  CONSUMPTION
-  ADJUSTMENT
-  IMPORT
-  EXPIRY
-}
-
-enum LeaveType {
-  ANNUAL
-  SICK
-  CASUAL
-  MATERNITY
-  PATERNITY
-  UNPAID
-  OTHER
+  ACCEPTED
+  EXPIRED
 }
 
 // ==========================================
-// 3. ORGANIZATION & USERS
+// 1. TENANCY
 // ==========================================
-
 model Organization {
-  id               String       @id @default(uuid())
-  name             String
-  
-  // Settings
-  timezone         String       @default("Asia/Kolkata")
-  currency         String       @default("INR")
-  dateFormat       String       @default("DD/MM/YYYY")
-  logoUrl          String?
-  
-  // Simple link to their membership record
-  subscription     Subscription?
-  
-  // planId           String?
-  // plan             Plan?        @relation(fields: [planId], references: [id])
-  
-  employees        Employee[]
-  calendars        Calendar[]
-  leaveGrades      LeaveGrade[]
-  invitations      Invitation[]
-  terms            TermsAndConditions[]
-
-  createdAt        DateTime     @default(now())
-}
-
-model Subscription {
-  id             String       @id @default(uuid())
-  organizationId String       @unique
-  planId         String
-  status         String       // ACTIVE, EXPIRED, CANCELLED
-  validUntil     DateTime
-
-  organization   Organization @relation(fields: [organizationId], references: [id])
-
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-}
-
-// model Plan {
-//   id          String   @id @default(uuid())
-//   name        String   // "Starter", "Pro", "Enterprise"
-//   description String?
-//   price       Float    @default(0)
-//   interval    String   @default("MONTHLY") // MONTHLY, YEARLY
-//   features    Json?    // Array of feature strings
-//   
-//   maxEmployees Int     @default(5)
-//   isActive    Boolean  @default(true)
-//
-//   organizations Organization[]
-//
-//   createdAt   DateTime @default(now())
-//   updatedAt   DateTime @updatedAt
-// }
-
-model Invitation {
-  id              String   @id @default(uuid())
-  organizationId  String
-  email           String
-  role            Role
-  
-  token     String   @unique
-  expiresAt DateTime
-  status    String   @default("PENDING")
-  createdAt DateTime @default(now())
-
-  organization   Organization  @relation(fields: [organizationId], references: [id])
-}
-
-model User {
-  id              String         @id @default(uuid())
-  email           String         @unique
-  password        String
-  role            Role
-  
-  isEmailVerified Boolean        @default(false)
-  
-  passwordResetToken       String?   @unique
-  passwordResetExpires     DateTime?
-  lastPasswordResetRequest DateTime?
-  
-  employee        Employee?
-  notifications   Notification[]
-  auditLogs       AuditLog[]
-}
-
-// ==========================================
-// 4. EMPLOYEE CORE
-// ==========================================
-
-model Employee {
-  id           String    @id @default(uuid())
-  organizationId    String
-  userId       String?   @unique
-
-  // 1. Schedule Config
-  calendarId   String?
-  // 2. Policy Config
-  leaveGradeId String?
-
-  firstName    String
-  lastName     String
-  code         String?   // "EMP-001"
-  status       String    // ACTIVE, INACTIVE, PROBATION
-  joiningDate  DateTime
-  
-  user         User?       @relation(fields: [userId], references: [id])
-  organization      Organization     @relation(fields: [organizationId], references: [id])
-  calendar     Calendar?   @relation(fields: [calendarId], references: [id])
-  leaveGrade   LeaveGrade? @relation(fields: [leaveGradeId], references: [id])
-
-  attendance       Attendance[]
-  leaveRequests    LeaveRequest[]
-  leaveAllocations LeaveAllocation[]
-  leaveLedger      LeaveLedger[]
-  termsAcceptances EmployeeTermsAcceptance[]
-
-  // Manager Self-Relation
-  managerId    String?
-  manager      Employee?   @relation("ManagerSubordinates", fields: [managerId], references: [id])
-  subordinates Employee[]  @relation("ManagerSubordinates")
-}
-
-// ==========================================
-// 5. WORK ENGINE (CALENDARS)
-// ==========================================
-
-model Calendar {
-  id           String             @id @default(uuid())
-  organizationId    String
-  name         String             // "General Shift"
-
-  dayStartTime Int                // Minutes from midnight
-  dayEndTime   Int
-
-  weeklyRules  CalendarWeeklyRule[]
-  holidays     CalendarHoliday[]
-  employees    Employee[]
-
-  organization      Organization            @relation(fields: [organizationId], references: [id])
-}
-
-model CalendarWeeklyRule {
-  id            String         @id @default(uuid())
-  calendarId    String
-  dayOfWeek     Int            // 0-6
-  
-  type          WeeklyRuleType
-  strategy      RuleStrategy 
-  
-  // Strategy A: Cyclic (Every X weeks)
-  interval      Int?           @default(1)
-  referenceDate DateTime?
-
-  // Strategy B: Positional (2nd & 4th)
-  positions     Int[]          // [2, 4] or [-1]
-
-  calendar      Calendar       @relation(fields: [calendarId], references: [id])
-}
-
-model CalendarHoliday {
-  id          String   @id @default(uuid())
-  calendarId  String
-  date        DateTime @db.Date
+  id          String       @id @default(uuid())
   name        String
-  isOptional  Boolean  @default(false)
-
-  calendar    Calendar @relation(fields: [calendarId], references: [id])
-  @@unique([calendarId, date])
+  users       User[]
+  invitations Invitation[]
 }
 
 // ==========================================
-// 6. LEAVE ENGINE (GRADES & LEDGER)
+// 1.5 INVITATIONS
 // ==========================================
-
-model LeaveGrade {
-  id          String        @id @default(uuid())
-  organizationId   String
-  name        String        // "Full Time Staff"
+model Invitation {
+  id             String       @id @default(uuid())
+  email          String
+  token          String       @unique @default(uuid())
+  status         InviteStatus @default(PENDING)
+  role           Role         @default(EMPLOYEE)
   
-  policies    LeavePolicy[]
-  employees   Employee[]
-  organization     Organization       @relation(fields: [organizationId], references: [id])
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  invitedById    String?      // Who sent the invite
+  invitedBy      User?        @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+  
+  createdAt      DateTime     @default(now())
+  expiresAt      DateTime
+  acceptedAt     DateTime?    // When accepted
+  
+  @@index([email])
+  @@index([token])
+  @@index([organizationId, status])
 }
 
-model LeavePolicy {
-  id             String     @id @default(uuid())
-  leaveGradeId   String
-  leaveType      LeaveType
+// ==========================================
+// 2. USERS & ROSTER LOGIC
+// ==========================================
+model User {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
   
-  totalDays      Float
-  carryForward   Boolean    @default(false)
-  maxCarryAmount Float      @default(0)
+  email          String       @unique
+  password       String
+  name           String       // User's full name
+  role           Role         @default(EMPLOYEE)
 
-  grade          LeaveGrade @relation(fields: [leaveGradeId], references: [id])
-  @@unique([leaveGradeId, leaveType])
+  // Default pattern (e.g., Mon-Fri Office, Sat-Sun Home/Off)
+  defaultRoster  WorkLocation[] @default([OFFICE, OFFICE, OFFICE, OFFICE, OFFICE, OFFICE, OFFICE])
+
+  // All exceptions (Admin overrides + Approved Leaves)
+  // Store as: { "2026-02-15": "HOME", "2026-02-18": "LEAVE" }
+  rosterData     Json         @default("{}")
+
+  leaveRequests    LeaveRequest[]
+  sentInvitations  Invitation[]   @relation("InvitedBy") // Track sent invites
+
+  @@index([organizationId])
 }
 
-// The Wallet (Balance Cache)
-model LeaveAllocation {
-  id          String    @id @default(uuid())
-  employeeId  String
-  year        Int
-  leaveType   LeaveType
-  
-  allocated   Float     @default(0)
-  used        Float     @default(0)
-
-  employee    Employee  @relation(fields: [employeeId], references: [id])
-  @@unique([employeeId, year, leaveType])
-}
-
-// The Ledger (Audit History)
-model LeaveLedger {
-  id             String      @id @default(uuid())
-  employeeId     String
-  createdAt      DateTime    @default(now())
-  
-  event          LedgerEvent
-  amount         Float       // +1.0 or -1.0
-  remarks        String?
-  leaveRequestId String?
-
-  employee       Employee    @relation(fields: [employeeId], references: [id])
-}
-
+// ==========================================
+// 3. LEAVE REQUESTS
+// ==========================================
 model LeaveRequest {
-  id          String      @id @default(uuid())
-  employeeId  String
-  
-  startDate   DateTime
-  endDate     DateTime
-  daysTaken   Float
-  
-  type        LeaveType
-  status      LeaveStatus
-  reason      String?
-  
-  // JSON metadata for complex half-day logic
-  dayDetails  Json?       
-  
-  approvedBy  String?
-  createdAt   DateTime    @default(now())
-
-  employee    Employee    @relation(fields: [employeeId], references: [id])
-}
-
-// ==========================================
-// 7. ATTENDANCE ENGINE
-// ==========================================
-
-model Attendance {
-  id           String           @id @default(uuid())
-  employeeId   String
-  date         DateTime         @db.Date
-  
-  status       AttendanceStatus
-  
-  // Independent Flags
-  isLate       Boolean          @default(false)
-  isEarlyOut   Boolean          @default(false)
-  
-  // Time Data
-  checkIn      DateTime?
-  checkOut     DateTime?
-  workMinutes  Int              @default(0)
-  overtimeMins Int              @default(0)
-
-  logs         AttendanceLog[]
-  employee     Employee         @relation(fields: [employeeId], references: [id])
-
-  @@unique([employeeId, date])
-  @@index([date])
-}
-
-model AttendanceLog {
-  id           String     @id @default(uuid())
-  attendanceId String
-  
-  timestamp    DateTime
-  type         String     // "IN" or "OUT"
-  method       String?    // "BIOMETRIC", "WEB", "MOBILE"
-  gpsCoords    Json?      
-  metadata     Json?
-
-  attendance   Attendance @relation(fields: [attendanceId], references: [id])
-
-}
-
-// ==========================================
-// 8. SYSTEM LOGS
-// ==========================================
-
-model AuditLog {
-  id         String   @id @default(uuid())
-  userId     String
-  action     String   // "DELETE_EMPLOYEE"
-  resource   String   // "Employee"
-  resourceId String
-  details    Json?
-  ipAddress  String?
-  createdAt  DateTime @default(now())
-  user       User     @relation(fields: [userId], references: [id])
-}
-
-model Notification {
   id        String   @id @default(uuid())
   userId    String
-  title     String
-  message   String
-  isRead    Boolean  @default(false)
-  createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
-}
+  
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  reason    String?  // Optional field (String? in Prisma)
+  status    String   @default("PENDING") // PENDING, APPROVED, REJECTED
 
-// ==========================================
-// 9. TERMS & CONDITIONS
-// ==========================================
-
-model TermsAndConditions {
-  id             String      @id @default(uuid())
-  organizationId String
-
-  content        String      @db.Text
-  version        String
-
-  createdAt      DateTime    @default(now())
-
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  acceptances    EmployeeTermsAcceptance[]
-}
-
-model EmployeeTermsAcceptance {
-  id             String             @id @default(uuid())
-  employeeId     String
-  termsId        String
-
-  acceptedAt     DateTime           @default(now())
-
-  employee       Employee           @relation(fields: [employeeId], references: [id])
-  terms          TermsAndConditions @relation(fields: [termsId], references: [id])
-
-  @@unique([employeeId, termsId])
+  createdAt DateTime @default(now())
 }

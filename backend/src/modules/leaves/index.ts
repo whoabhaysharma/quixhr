@@ -1,4 +1,3 @@
-export * from './leaves.controller';
-export * from './leaves.service';
-export * from './leaves.schema';
-export { default as leaveRoutes } from './leaves.routes';
+export { leavesRoutes } from './leaves.routes';
+export * as leavesService from './leaves.service';
+export * as leavesController from './leaves.controller';

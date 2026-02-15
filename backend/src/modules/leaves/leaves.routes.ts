@@ -1,61 +1,24 @@
 import { Router } from 'express';
+import * as leavesController from './leaves.controller';
+import { authenticate, authorize, tenantContext } from '../../shared/middleware';
 import { Role } from '@prisma/client';
-import { protect, restrictTo, validate } from '@/shared/middleware';
-import * as LeaveController from './leaves.controller';
-import {
-    updateLeaveGradeSchema,
-    createLeavePolicySchema,
-    updateLeavePolicySchema,
-    leaveGradeQuerySchema,
-    createLeaveRequestSchema,
-    updateLeaveRequestSchema,
-    updateLeaveRequestStatusSchema
-} from './leaves.schema';
 
 const router = Router();
-router.use(protect);
 
-// =========================================================================
-// 1. GLOBAL LIST (Super Admin)
-// =========================================================================
+// All routes require authentication and tenant context
+router.use(authenticate);
+router.use(tenantContext);
 
-router.get(
-    '/grades',
-    restrictTo(Role.SUPER_ADMIN, Role.ORG_ADMIN, Role.HR_ADMIN, Role.MANAGER),
-    validate(leaveGradeQuerySchema),
-    LeaveController.getLeaveGrades
-);
+// Employees can create and view their own leave requests
+router.post('/', leavesController.create);
+router.get('/', leavesController.getAll);
+router.get('/:id', leavesController.getById);
 
-// ... (skipping policies routes they are fine) ...
+// Only admins can approve/reject
+router.put('/:id/approve', authorize(Role.ORG_ADMIN, Role.SUPER_ADMIN), leavesController.approve);
+router.put('/:id/reject', authorize(Role.ORG_ADMIN, Role.SUPER_ADMIN), leavesController.reject);
 
-// =========================================================================
-// 4. LEAVE REQUESTS (Management)
-// =========================================================================
-// Routes for Approving/Rejecting requests (Flat Access)
+// Users can delete their own requests
+router.delete('/:id', leavesController.deleteLeaveRequest);
 
-// PATCH /api/v1/leaves/requests/:requestId/status
-router.patch(
-    '/requests/:requestId/status',
-    restrictTo(Role.SUPER_ADMIN, Role.ORG_ADMIN, Role.HR_ADMIN, Role.MANAGER),
-    validate(updateLeaveRequestStatusSchema),
-    LeaveController.updateLeaveRequestStatus
-);
-
-// PATCH /api/v1/leaves/requests/:requestId (Update Details)
-router.patch(
-    '/requests/:requestId',
-    restrictTo(Role.SUPER_ADMIN, Role.ORG_ADMIN, Role.HR_ADMIN, Role.MANAGER),
-    validate(updateLeaveRequestSchema),
-    LeaveController.updateLeaveRequest
-);
-
-// DELETE /api/v1/leaves/requests/:requestId
-router.delete(
-    '/requests/:requestId',
-    // Permissions handled in service/controller
-    LeaveController.deleteLeaveRequest
-);
-
-
-
-export default router;
+export const leavesRoutes = router;

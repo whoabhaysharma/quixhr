@@ -2,3 +2,11 @@
 {"error":"","level":"error","message":"❌ Redis error:","timestamp":"2026-01-19 07:15:07:157"}
 {"error":"","level":"error","message":"❌ Redis error:","timestamp":"2026-01-19 07:15:07:157"}
 {"error":"","level":"error","message":"❌ Redis error:","timestamp":"2026-01-19 07:15:07:157"}
+{"level":"info","message":"✅ SES client initialized","timestamp":"2026-01-19 15:14:39:1439"}
+{"level":"info","message":"Worker process started","timestamp":"2026-01-19 15:14:39:1439"}
+{"level":"info","message":"Running in standalone mode - Workers active","timestamp":"2026-01-19 15:14:39:1439"}
+{"level":"info","message":"✅ Redis connected","timestamp":"2026-01-19 15:14:39:1439"}
+{"level":"info","message":"Prisma Info Starting a postgresql pool with 21 connections.","timestamp":"2026-01-19 15:14:39:1439"}
+{"level":"info","message":"🌱 Seeding Super Admin...","timestamp":"2026-01-19 15:14:40:1440"}
+{"level":"info","message":"✅ Super Admin created: whoabhaysharma@gmail.com ","timestamp":"2026-01-19 15:14:40:1440"}
+{"level":"info","message":"Server running on port 4000","timestamp":"2026-01-19 15:14:40:1440"}
