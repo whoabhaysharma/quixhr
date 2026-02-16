@@ -17,7 +17,7 @@ export default function PeopleCard({ name, role, status, avatarUrl }: PeopleCard
             case "REMOTE":
                 return "bg-blue-50 text-blue-700 border-blue-200";
             case "ON LEAVE":
-                return "bg-red-50 text-red-700 border-red-200";
+                return "bg-purple-50 text-purple-700 border-purple-200";
             default:
                 return "bg-muted text-muted-foreground border-transparent";
         }
@@ -27,7 +27,7 @@ export default function PeopleCard({ name, role, status, avatarUrl }: PeopleCard
         switch (status) {
             case "IN-OFFICE": return "bg-orange-500";
             case "REMOTE": return "bg-blue-500";
-            case "ON LEAVE": return "bg-red-500";
+            case "ON LEAVE": return "bg-purple-500";
             default: return "bg-muted-foreground";
         }
     };

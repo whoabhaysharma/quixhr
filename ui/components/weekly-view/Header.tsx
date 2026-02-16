@@ -19,10 +19,20 @@ export default function Header() {
 
                 <div className="flex items-center gap-8">
                     <nav className="flex items-center gap-6">
-                        <a href="#" className="font-semibold text-orange-500 border-b-2 border-orange-500 pb-5 pt-5">Weekly View</a>
-                        <a href="#" className="text-muted-foreground hover:text-foreground transition-colors font-medium">Members</a>
-                        <a href="#" className="text-muted-foreground hover:text-foreground transition-colors font-medium">Teams</a>
-                        <a href="#" className="text-muted-foreground hover:text-foreground transition-colors font-medium">Analytics</a>
+                        <a
+                            href="/"
+                            className="font-semibold text-orange-500 hover:text-orange-600 transition-colors py-5 border-b-2 border-orange-500"
+                        >
+                            Weekly View
+                        </a>
+                        <a
+                            href="/members"
+                            className="text-muted-foreground hover:text-foreground transition-colors font-medium py-5"
+                        >
+                            Members
+                        </a>
+                        <a href="#" className="text-muted-foreground hover:text-foreground transition-colors font-medium py-5">Teams</a>
+                        <a href="#" className="text-muted-foreground hover:text-foreground transition-colors font-medium py-5">Analytics</a>
                     </nav>
                 </div>
 
