@@ -66,3 +66,39 @@ export const login = async (req: any, res: Response, next: NextFunction) => {
         next(error);
     }
 };
+
+/**
+ * Verify email
+ * GET /api/v1/auth/verify-email/:token
+ */
+export const verifyEmail = async (req: any, res: Response, next: NextFunction) => {
+    try {
+        const { token } = req.params;
+        const result = await authService.verifyEmail(token);
+
+        res.status(200).json({
+            status: 'success',
+            data: result,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * Resend verification email
+ * POST /api/v1/auth/resend-verification
+ */
+export const resendVerificationEmail = async (req: any, res: Response, next: NextFunction) => {
+    try {
+        const { email } = req.body;
+        const result = await authService.resendVerificationEmail(email);
+
+        res.status(200).json({
+            status: 'success',
+            data: result,
+        });
+    } catch (error) {
+        next(error);
+    }
+};

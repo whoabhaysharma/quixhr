@@ -4,6 +4,8 @@ import { Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { config } from '../../config';
+import crypto from 'crypto';
+import * as emailService from '../../services/email.service';
 
 /**
  * Register organization admin (first user)
@@ -27,6 +29,10 @@ export const registerOrganizationAdmin = async (data: {
     // Hash password
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
+    // Generate random verification token
+    const emailVerificationToken = crypto.randomBytes(32).toString('hex');
+    const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
     // Create organization and admin user in a transaction
     const result = await prisma.$transaction(async (tx) => {
         // Create organization
@@ -44,6 +50,9 @@ export const registerOrganizationAdmin = async (data: {
                 password: hashedPassword,
                 organizationId: organization.id,
                 role: Role.ORG_ADMIN,
+                emailVerificationToken,
+                emailVerificationExpires,
+                emailVerified: false,
             },
             select: {
                 id: true,
@@ -51,11 +60,20 @@ export const registerOrganizationAdmin = async (data: {
                 name: true,
                 role: true,
                 organizationId: true,
+                emailVerified: true,
             },
         });
 
         return { user, organization };
     });
+
+    // Send verification email
+    try {
+        await emailService.sendVerificationEmail(result.user.email, emailVerificationToken);
+    } catch (error) {
+        console.error('Failed to send verification email:', error);
+        // We don't want to fail registration if email sending fails, but we should log it
+    }
 
     // Generate token
     const token = generateToken(result.user);
@@ -117,6 +135,10 @@ export const registerViaInvite = async (data: {
     // Hash password
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
+    // Generate random verification token
+    const emailVerificationToken = crypto.randomBytes(32).toString('hex');
+    const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
     // Create user and mark invitation as accepted in a transaction
     const result = await prisma.$transaction(async (tx) => {
         // Create user with role from invitation
@@ -127,6 +149,9 @@ export const registerViaInvite = async (data: {
                 password: hashedPassword,
                 organizationId: invitation.organizationId,
                 role: invitation.role, // Use role from invitation
+                emailVerificationToken,
+                emailVerificationExpires,
+                emailVerified: false,
             },
             select: {
                 id: true,
@@ -134,6 +159,7 @@ export const registerViaInvite = async (data: {
                 name: true,
                 role: true,
                 organizationId: true,
+                emailVerified: true,
             },
         });
 
@@ -148,6 +174,13 @@ export const registerViaInvite = async (data: {
 
         return { user, organization: invitation.organization };
     });
+
+    // Send verification email
+    try {
+        await emailService.sendVerificationEmail(result.user.email, emailVerificationToken);
+    } catch (error) {
+        console.error('Failed to send verification email:', error);
+    }
 
     // Generate token
     const token = generateToken(result.user);
@@ -176,6 +209,11 @@ export const login = async (email: string, password: string) => {
         throw new AppError('Invalid credentials', 401);
     }
 
+    // Check if email is verified
+    if (!user.emailVerified) {
+        throw new AppError('Email not verified. Please check your email for verification link.', 403);
+    }
+
     // Generate token
     const token = generateToken({
         id: user.id,
@@ -191,9 +229,95 @@ export const login = async (email: string, password: string) => {
             name: user.name,
             role: user.role,
             organizationId: user.organizationId,
+            emailVerified: user.emailVerified,
         },
         token,
     };
+};
+
+/**
+ * Verify email address with token
+ */
+export const verifyEmail = async (token: string) => {
+    // Find user with matching valid token
+    const user = await prisma.user.findFirst({
+        where: {
+            emailVerificationToken: token,
+            emailVerificationExpires: {
+                gt: new Date(),
+            },
+        },
+    });
+
+    if (!user) {
+        throw new AppError('Invalid or expired verification token', 400);
+    }
+
+    // Update user as verified and clear token
+    const updatedUser = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+            emailVerified: true,
+            emailVerificationToken: null,
+            emailVerificationExpires: null,
+        },
+    });
+
+    // Send welcome email
+    try {
+        await emailService.sendWelcomeEmail(user.email, user.name);
+    } catch (error) {
+        console.error('Failed to send welcome email:', error);
+    }
+
+    // Generate token for auto-login
+    const jwtToken = generateToken(updatedUser);
+
+    return {
+        message: 'Email verified successfully',
+        token: jwtToken,
+        user: {
+            id: updatedUser.id,
+            email: updatedUser.email,
+            name: updatedUser.name,
+            role: updatedUser.role,
+            emailVerified: updatedUser.emailVerified,
+        }
+    };
+};
+
+/**
+ * Resend verification email
+ */
+export const resendVerificationEmail = async (email: string) => {
+    const user = await prisma.user.findUnique({
+        where: { email },
+    });
+
+    if (!user) {
+        throw new AppError('User not found', 404);
+    }
+
+    if (user.emailVerified) {
+        throw new AppError('Email already verified', 400);
+    }
+
+    // Generate new token
+    const emailVerificationToken = crypto.randomBytes(32).toString('hex');
+    const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+    await prisma.user.update({
+        where: { id: user.id },
+        data: {
+            emailVerificationToken,
+            emailVerificationExpires,
+        },
+    });
+
+    // Send email
+    await emailService.sendVerificationEmail(user.email, emailVerificationToken);
+
+    return { message: 'Verification email sent' };
 };
 
 const generateToken = (user: {
