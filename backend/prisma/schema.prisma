@@ -85,7 +85,7 @@ model User {
 
   // Email Verification
   emailVerified           Boolean   @default(false)
-  emailVerificationToken  String?   @unique
+  emailVerificationToken  String?
   emailVerificationExpires DateTime?
 
   @@index([organizationId])

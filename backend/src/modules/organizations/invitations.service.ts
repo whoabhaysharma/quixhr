@@ -1,6 +1,7 @@
 import { prisma } from '../../utils/prisma';
 import { AppError } from '../../utils/appError';
 import { Role } from '@prisma/client';
+import * as emailService from '../../services/email.service';
 
 /**
  * Create a new invitation
@@ -62,6 +63,15 @@ export const create = async (
             },
         },
     });
+
+    // Send invitation email
+    try {
+        await emailService.sendInvitationEmail(email, invitation.token);
+    } catch (error) {
+        console.error('Failed to send invitation email:', error);
+        // We don't throw here to avoid rolling back the invitation creation
+        // The admin can resend the invitation if needed
+    }
 
     return invitation;
 };
@@ -199,6 +209,13 @@ export const resend = async (id: string, organizationId: string) => {
             },
         },
     });
+
+    // Send invitation email
+    try {
+        await emailService.sendInvitationEmail(updatedInvitation.email, updatedInvitation.token);
+    } catch (error) {
+        console.error('Failed to send invitation email:', error);
+    }
 
     return updatedInvitation;
 };

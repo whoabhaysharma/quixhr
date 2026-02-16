@@ -1,14 +1,7 @@
-"use client"
+"use client";
 
-import { useRouter } from "next/navigation"
-import { useEffect } from "react"
+import WeeklyView from "@/components/weekly-view/WeeklyView";
 
-export default function LandingPage() {
-  const router = useRouter()
-
-  useEffect(() => {
-    router.push("/login")
-  }, [router])
-
-  return null
+export default function Home() {
+  return <WeeklyView />;
 }

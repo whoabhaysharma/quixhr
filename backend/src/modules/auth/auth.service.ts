@@ -8,6 +8,13 @@ import crypto from 'crypto';
 import * as emailService from '../../services/email.service';
 
 /**
+ * Generate 6-digit OTP
+ */
+const generateOTP = (): string => {
+    return crypto.randomInt(100000, 999999).toString();
+};
+
+/**
  * Register organization admin (first user)
  * Creates both organization and admin user
  */
@@ -29,9 +36,9 @@ export const registerOrganizationAdmin = async (data: {
     // Hash password
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
-    // Generate random verification token
-    const emailVerificationToken = crypto.randomBytes(32).toString('hex');
-    const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    // Generate 6-digit OTP
+    const emailVerificationToken = generateOTP();
+    const emailVerificationExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     // Create organization and admin user in a transaction
     const result = await prisma.$transaction(async (tx) => {
@@ -75,13 +82,10 @@ export const registerOrganizationAdmin = async (data: {
         // We don't want to fail registration if email sending fails, but we should log it
     }
 
-    // Generate token
-    const token = generateToken(result.user);
-
     return {
         user: result.user,
         organization: result.organization,
-        token,
+        message: 'Registration successful. Please check your email for the OTP to verify your account.',
     };
 };
 
@@ -135,9 +139,7 @@ export const registerViaInvite = async (data: {
     // Hash password
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
-    // Generate random verification token
-    const emailVerificationToken = crypto.randomBytes(32).toString('hex');
-    const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    // OTP generation is not needed for invitation flow as it is auto-verified
 
     // Create user and mark invitation as accepted in a transaction
     const result = await prisma.$transaction(async (tx) => {
@@ -149,9 +151,9 @@ export const registerViaInvite = async (data: {
                 password: hashedPassword,
                 organizationId: invitation.organizationId,
                 role: invitation.role, // Use role from invitation
-                emailVerificationToken,
-                emailVerificationExpires,
-                emailVerified: false,
+                emailVerificationToken: null,
+                emailVerificationExpires: null,
+                emailVerified: true, // Auto-verify since they used a valid invite token
             },
             select: {
                 id: true,
@@ -172,23 +174,20 @@ export const registerViaInvite = async (data: {
             },
         });
 
+        // Send welcome email instead of verification email
+        try {
+            await emailService.sendWelcomeEmail(user.email, user.name);
+        } catch (error) {
+            console.error('Failed to send welcome email:', error);
+        }
+
         return { user, organization: invitation.organization };
     });
-
-    // Send verification email
-    try {
-        await emailService.sendVerificationEmail(result.user.email, emailVerificationToken);
-    } catch (error) {
-        console.error('Failed to send verification email:', error);
-    }
-
-    // Generate token
-    const token = generateToken(result.user);
 
     return {
         user: result.user,
         organization: result.organization,
-        token,
+        message: 'Registration successful. Your account has been verified.',
     };
 };
 
@@ -211,7 +210,7 @@ export const login = async (email: string, password: string) => {
 
     // Check if email is verified
     if (!user.emailVerified) {
-        throw new AppError('Email not verified. Please check your email for verification link.', 403);
+        throw new AppError('Email not verified. Please check your email for verification OTP.', 403);
     }
 
     // Generate token
@@ -236,24 +235,28 @@ export const login = async (email: string, password: string) => {
 };
 
 /**
- * Verify email address with token
+ * Verify email address with OTP
  */
-export const verifyEmail = async (token: string) => {
-    // Find user with matching valid token
-    const user = await prisma.user.findFirst({
-        where: {
-            emailVerificationToken: token,
-            emailVerificationExpires: {
-                gt: new Date(),
-            },
-        },
+export const verifyEmail = async (email: string, otp: string) => {
+    // Find user by email
+    const user = await prisma.user.findUnique({
+        where: { email },
     });
 
     if (!user) {
-        throw new AppError('Invalid or expired verification token', 400);
+        throw new AppError('User not found', 404);
     }
 
-    // Update user as verified and clear token
+    if (user.emailVerified) {
+        throw new AppError('Email already verified', 400);
+    }
+
+    // Check OTP and expiration
+    if (user.emailVerificationToken !== otp || !user.emailVerificationExpires || user.emailVerificationExpires < new Date()) {
+        throw new AppError('Invalid or expired OTP', 400);
+    }
+
+    // Update user as verified and clear OTP
     const updatedUser = await prisma.user.update({
         where: { id: user.id },
         data: {
@@ -270,19 +273,8 @@ export const verifyEmail = async (token: string) => {
         console.error('Failed to send welcome email:', error);
     }
 
-    // Generate token for auto-login
-    const jwtToken = generateToken(updatedUser);
-
     return {
-        message: 'Email verified successfully',
-        token: jwtToken,
-        user: {
-            id: updatedUser.id,
-            email: updatedUser.email,
-            name: updatedUser.name,
-            role: updatedUser.role,
-            emailVerified: updatedUser.emailVerified,
-        }
+        message: 'Email verified successfully. Please login with your credentials.',
     };
 };
 
@@ -302,9 +294,9 @@ export const resendVerificationEmail = async (email: string) => {
         throw new AppError('Email already verified', 400);
     }
 
-    // Generate new token
-    const emailVerificationToken = crypto.randomBytes(32).toString('hex');
-    const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    // Generate new OTP
+    const emailVerificationToken = generateOTP();
+    const emailVerificationExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     await prisma.user.update({
         where: { id: user.id },
@@ -317,7 +309,7 @@ export const resendVerificationEmail = async (email: string) => {
     // Send email
     await emailService.sendVerificationEmail(user.email, emailVerificationToken);
 
-    return { message: 'Verification email sent' };
+    return { message: 'Verification OTP sent' };
 };
 
 const generateToken = (user: {

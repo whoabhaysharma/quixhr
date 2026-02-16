@@ -1,7 +1,10 @@
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
 import { config } from "../config"; // Assuming config exists, based on previous file reads
 import { AppError } from "../utils/appError";
-import { getVerificationEmailTemplate, getWelcomeEmailTemplate } from "./email.templates";
+import { getVerificationEmailTemplate, getWelcomeEmailTemplate, getInvitationEmailTemplate } from "./email.templates";
+
+// ... existing code ...
+
 
 // Initialize SES Client
 const sesClient = new SESClient({
@@ -45,9 +48,9 @@ export const sendEmail = async (to: string, subject: string, html: string) => {
     }
 };
 
-export const sendVerificationEmail = async (email: string, token: string) => {
-    const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
-    const html = getVerificationEmailTemplate(verificationLink);
+export const sendVerificationEmail = async (email: string, otp: string) => {
+    // const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`; // No longer used
+    const html = getVerificationEmailTemplate(otp);
     await sendEmail(email, "Verify your email address", html);
 };
 
@@ -55,4 +58,10 @@ export const sendWelcomeEmail = async (email: string, name: string) => {
     const loginLink = `${process.env.FRONTEND_URL}/login`;
     const html = getWelcomeEmailTemplate(name, loginLink);
     await sendEmail(email, "Welcome to QuixHR", html);
+};
+
+export const sendInvitationEmail = async (email: string, token: string) => {
+    const inviteLink = `${process.env.FRONTEND_URL}/register/invite?token=${token}`;
+    const html = getInvitationEmailTemplate(inviteLink);
+    await sendEmail(email, "You've been invited to join QuixHR", html);
 };

@@ -69,12 +69,12 @@ export const login = async (req: any, res: Response, next: NextFunction) => {
 
 /**
  * Verify email
- * GET /api/v1/auth/verify-email/:token
+ * POST /api/v1/auth/verify-email
  */
 export const verifyEmail = async (req: any, res: Response, next: NextFunction) => {
     try {
-        const { token } = req.params;
-        const result = await authService.verifyEmail(token);
+        const { email, otp } = req.body;
+        const result = await authService.verifyEmail(email, otp);
 
         res.status(200).json({
             status: 'success',
