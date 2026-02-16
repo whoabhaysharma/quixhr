@@ -7,6 +7,7 @@ import Header from "@/components/weekly-view/Header";
 import MembersFilter from "@/components/members/MembersFilter";
 import MemberCard from "@/components/members/MemberCard";
 import AddMemberModal from "@/components/members/AddMemberModal";
+import PageContainer from "@/components/layout/PageContainer";
 
 const initialMembers = [
     {
@@ -99,7 +100,6 @@ export default function MembersPage() {
         return matchesSearch && matchesTeam;
     });
 
-    // Group members by team
     const groupedMembers = filteredMembers.reduce((acc, member) => {
         const team = member.team || "Unassigned";
         if (!acc[team]) acc[team] = [];
@@ -124,16 +124,17 @@ export default function MembersPage() {
     return (
         <main className="flex flex-col min-h-screen bg-white">
             <Header />
-            <MembersFilter
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
-                onAddMember={() => setIsAddModalOpen(true)}
-            />
 
-            <div className="flex-1 p-8">
-                <div className="max-w-[1600px] mx-auto">
+            <PageContainer>
+                <div className="space-y-10">
+                    <MembersFilter
+                        searchQuery={searchQuery}
+                        onSearchChange={setSearchQuery}
+                        viewMode={viewMode}
+                        onViewModeChange={setViewMode}
+                        onAddMember={() => setIsAddModalOpen(true)}
+                    />
+
                     {/* Page Header */}
                     <div className="flex items-center justify-between mb-10 px-2">
                         <div className="flex items-center gap-4">
@@ -226,7 +227,7 @@ export default function MembersPage() {
                         </div>
                     )}
                 </div>
-            </div>
+            </PageContainer>
 
             <AddMemberModal
                 isOpen={isAddModalOpen}

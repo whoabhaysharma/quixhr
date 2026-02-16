@@ -53,10 +53,6 @@ export default function MembersFilter({ searchQuery, onSearchChange, viewMode, o
                     </TabsList>
                 </Tabs>
 
-                <Button variant="outline" className="h-11 px-5 rounded-xl border-muted-foreground/10 hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 font-bold text-sm transition-all shadow-sm hidden md:flex">
-                    <Filter className="h-4 w-4 mr-2" />
-                    Filters
-                </Button>
                 <Button
                     onClick={onAddMember}
                     className="h-11 px-5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg shadow-orange-500/20 active:scale-95 transition-all"

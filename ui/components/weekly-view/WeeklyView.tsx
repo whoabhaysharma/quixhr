@@ -1,7 +1,6 @@
 import { useState, useMemo } from "react";
 import {
     format,
-    addDays,
     startOfWeek,
     subWeeks,
     addWeeks,
@@ -12,6 +11,7 @@ import {
 import Header from "./Header";
 import DepartmentFilter from "./DepartmentFilter";
 import DayColumn from "./DayColumn";
+import PageContainer from "../layout/PageContainer";
 
 export type Status = "ALL" | "IN-OFFICE" | "REMOTE" | "ON LEAVE";
 
@@ -25,9 +25,8 @@ interface Person {
 
 // Mock data generator for dynamic dates
 const getPeopleForDay = (date: Date): Person[] => {
-    // Return different mock data based on day of week for demonstration
     const day = date.getDay();
-    if (day === 0 || day === 6) return []; // Empty weekends
+    if (day === 0 || day === 6) return [];
 
     const allPeople: Person[] = [
         { id: "1", name: "Alex Rivera", role: "Lead Designer", status: "IN-OFFICE", avatarUrl: "https://randomuser.me/api/portraits/men/32.jpg" },
@@ -36,7 +35,6 @@ const getPeopleForDay = (date: Date): Person[] => {
         { id: "4", name: "Maya Patel", role: "Product Manager", status: "IN-OFFICE", avatarUrl: "https://randomuser.me/api/portraits/women/68.jpg" }
     ];
 
-    // Randomize slightly for demo feel
     return allPeople.filter(() => Math.random() > 0.3);
 };
 
@@ -54,7 +52,7 @@ export default function WeeklyView() {
             const people = getPeopleForDay(date);
             return {
                 dateObj: date,
-                dayName: format(date, "EEEE"),
+                dayName: format(date, "EEE"),
                 date: format(date, "MMM d"),
                 stats: {
                     office: people.filter(p => p.status === "IN-OFFICE").length,
@@ -75,47 +73,46 @@ export default function WeeklyView() {
     const handleToday = () => setCurrentWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }));
 
     return (
-        <div className="flex flex-col h-screen bg-white">
+        <div className="flex flex-col min-h-screen bg-white">
             <Header />
-            <DepartmentFilter
-                activeStatus={statusFilter}
-                onStatusChange={setStatusFilter}
-                currentWeekRange={weekRangeLabel}
-                onPrevWeek={handlePrevWeek}
-                onNextWeek={handleNextWeek}
-                onToday={handleToday}
-                isCurrentWeek={isSameDay(currentWeekStart, startOfWeek(new Date(), { weekStartsOn: 1 }))}
-            />
-            <div className="flex-1 overflow-x-auto p-8 scrollbar-hide">
-                <div className="flex min-w-max">
-                    {days.map((day, index) => {
-                        const filteredPeople = statusFilter === "ALL"
-                            ? day.people
-                            : day.people.filter(p => p.status === statusFilter);
+            <PageContainer maxWidth="full" className="p-0 md:p-0 lg:p-0"> {/* Special case for scrollable board */}
+                <DepartmentFilter
+                    activeStatus={statusFilter}
+                    onStatusChange={setStatusFilter}
+                    currentWeekRange={weekRangeLabel}
+                    onPrevWeek={handlePrevWeek}
+                    onNextWeek={handleNextWeek}
+                    onToday={handleToday}
+                    isCurrentWeek={isSameDay(currentWeekStart, startOfWeek(new Date(), { weekStartsOn: 1 }))}
+                />
+                <div className="flex-1 overflow-x-auto p-6 md:p-8 lg:p-10 scrollbar-hide">
+                    <div className="flex min-w-max pb-4">
+                        {days.map((day, index) => {
+                            const filteredPeople = statusFilter === "ALL"
+                                ? day.people
+                                : day.people.filter(p => p.status === statusFilter);
 
-                        return (
-                            <div key={day.dateObj.toISOString()} className="flex">
-                                <div className="w-[320px] shrink-0 px-3">
-                                    <DayColumn
-                                        dayName={day.dayName}
-                                        date={day.date}
-                                        stats={day.stats}
-                                        people={filteredPeople}
-                                        isToday={day.isToday}
-                                        isEmpty={filteredPeople.length === 0}
-                                    />
+                            return (
+                                <div key={day.dateObj.toISOString()} className="flex">
+                                    <div className="w-[280px] shrink-0 px-3">
+                                        <DayColumn
+                                            dayName={day.dayName}
+                                            date={day.date}
+                                            stats={day.stats}
+                                            people={filteredPeople}
+                                            isToday={day.isToday}
+                                            isEmpty={filteredPeople.length === 0}
+                                        />
+                                    </div>
+                                    {index < days.length - 1 && (
+                                        <div className="w-[1px] h-[calc(100vh-320px)] bg-muted-foreground/10 my-auto" />
+                                    )}
                                 </div>
-                                {index < days.length - 1 && (
-                                    <div className="w-[1px] h-[calc(100vh-280px)] bg-muted-foreground/10 my-auto shadow-sm" />
-                                )}
-                            </div>
-                        );
-                    })}
+                            );
+                        })}
+                    </div>
                 </div>
-            </div>
+            </PageContainer>
         </div>
     );
 }
-
-
-

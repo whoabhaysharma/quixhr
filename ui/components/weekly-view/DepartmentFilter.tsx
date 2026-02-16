@@ -77,8 +77,8 @@ export default function DepartmentFilter({
                                     }`}
                             >
                                 <div className={`h-2 w-2 rounded-full ${item.color} ${isActive ? "ring-4 ring-current/10" : ""}`} />
-                                <span className="text-[11px] font-bold uppercase tracking-widest">{item.label}</span>
-                                {isActive && <X className="h-3 w-3 ml-1 opacity-60" />}
+                                <span className="text-[11px] font-bold uppercase tracking-widest hidden sm:inline">{item.label}</span>
+                                {isActive && <X className="h-3 w-3 ml-1 opacity-60 shrink-0" />}
                             </button>
                         );
                     })}
@@ -123,9 +123,6 @@ export default function DepartmentFilter({
                     </Button>
                 </div>
 
-                <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-muted-foreground/10 hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-all shadow-sm">
-                    <Filter className="h-4 w-4" />
-                </Button>
             </div>
         </div>
     );

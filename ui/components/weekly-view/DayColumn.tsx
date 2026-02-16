@@ -26,8 +26,8 @@ interface DayColumnProps {
 export default function DayColumn({ dayName, date, stats, people, isToday }: DayColumnProps) {
     return (
         <div className={`flex flex-col gap-6 py-6 px-4 transition-all group/column h-full ${isToday
-                ? 'bg-orange-50/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)] rounded-b-3xl'
-                : ''
+            ? 'bg-orange-50/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)] rounded-b-3xl'
+            : ''
             }`}>
             {/* Header Section */}
             <div className="flex items-center justify-between">

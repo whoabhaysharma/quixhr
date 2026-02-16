@@ -42,9 +42,9 @@ export default function PeopleCard({ name, role, status, avatarUrl }: PeopleCard
                             {name.substring(0, 2).toUpperCase()}
                         </AvatarFallback>
                     </Avatar>
-                    <div className="flex flex-col">
-                        <h3 className="text-[15px] font-bold text-foreground leading-tight tracking-tight">{name}</h3>
-                        <p className="text-xs text-muted-foreground font-medium mt-0.5">{role}</p>
+                    <div className="flex flex-col overflow-hidden">
+                        <h3 className="text-[15px] font-bold text-foreground leading-tight tracking-tight truncate">{name}</h3>
+                        <p className="text-xs text-muted-foreground font-medium mt-0.5 truncate">{role}</p>
                     </div>
                 </div>
                 <button className="text-muted-foreground/50 hover:text-muted-foreground transition-colors p-1 rounded-md hover:bg-muted opacity-0 group-hover:opacity-100">
